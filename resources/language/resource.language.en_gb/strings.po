@@ -1,10 +1,6 @@
 msgid ""
 msgstr ""
 
-msgctxt "#30000"
-msgid "General"
-msgstr ""
-
 msgctxt "#30001"
 msgid "Clean Remove"
 msgstr ""
@@ -22,7 +18,7 @@ msgid "Music Video Deleted"
 msgstr ""
 
 msgctxt "#30005"
-msgid "Video Deleted"
+msgid "File Deleted"
 msgstr ""
 
 msgctxt "#30006"
@@ -30,9 +26,17 @@ msgid "Clean Remove (it can not be undone!)"
 msgstr ""
 
 msgctxt "#30007"
-msgid "Movies in separate folders"
+msgid "Remove empty folder"
 msgstr ""
 
 msgctxt "#30008"
-msgid "Remove empty folders"
+msgid "Confirm before removing"
+msgstr ""
+
+msgctxt "#30009"
+msgid "TV Show Deleted"
+msgstr ""
+
+msgctxt "#30010"
+msgid "Folder Deleted"
 msgstr ""
