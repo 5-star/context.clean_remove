@@ -1,32 +1,43 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="context.clean_remove" name="Clean Remove" version="7.5.2" provider-name="Luis Rodrigues">
+<addon id="context.clean_remove" name="Clean Remove" version="7.6.0" provider-name="Luis Rodrigues">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+	</requires>
 	<extension point="kodi.context.item">
 		<menu id="kodi.core.main">
 			<item library="addon.py">
 				<label>30001</label>
-				<visible>!String.IsEmpty(ListItem.VideoCodec) | ListItem.IsFolder + !String.IsEmpty(ListItem.Path) + !String.Contains(Listitem.Path,://) + !String.IsEqual(ListItem.DBTYPE,season)</visible>
+				<visible>[[String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,musicvideo) | String.IsEqual(ListItem.DBTYPE,tvshow)] + Integer.IsGreater(ListItem.DBID,0)] | [String.StartsWith(Container.FolderPath,favourites://) + String.Contains(ListItem.FileNameAndPath,PlayMedia)] | [String.IsEqual(Container.Content,files) + !String.IsEmpty(ListItem.FileNameAndPath) + !String.StartsWith(ListItem.FileNameAndPath,plugin://) + !String.StartsWith(Container.FolderPath,plugin://) + !String.IsEqual(ListItem.Label,..)]</visible>
 			</item>
 		</menu>
-	</extension>
-	<extension point="kodi.context.item" library="addon.py">
-		<item library="movie" label="30001"/>
-		<item library="tvshow" label="30001"/>
-		<item library="episode" label="30001"/>
-		<item library="musicvideo" label="30001"/>
-		<item library="video" label="30001"/>
 	</extension>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="en_GB">Clean Remove</summary>
 		<summary lang="lt_LT">Pilnai Pašalinti</summary>
-		<description lang="en_GB">Removes item from library and disk, together with fanart and subtitles. No more orphan files left behind after Remove from library</description>
-		<disclaimer lang="en_GB"></disclaimer>
+		<summary lang="pt_PT">Remoção Limpa</summary>
+		<summary lang="pt_BR">Remoção Limpa</summary>
+		<description lang="en_GB">Removes a movie, TV show, episode, video or folder from the library and from the disk, together with its subtitles, artwork, NFO, trailers and cached thumbnails. No more orphan files left behind after "Remove from library". Shows what is going to be deleted before doing it.</description>
 		<description lang="lt_LT">Ištrina iš bibliotekos ir disko ne tik video failus, bet ir plakatus su subtitrais. Nebelieka pašalinių failų po trynimo.</description>
-		<language></language>
+		<description lang="pt_PT">Remove um filme, série, episódio, vídeo ou pasta da biblioteca e do disco, juntamente com legendas, imagens, NFO, trailers e miniaturas em cache. Acabaram os ficheiros órfãos depois de "Remover da biblioteca". Mostra o que vai ser apagado antes de o fazer.</description>
+		<description lang="pt_BR">Remove um filme, série, episódio, vídeo ou pasta da biblioteca e do disco, junto com legendas, imagens, NFO, trailers e miniaturas em cache. Chega de arquivos órfãos depois de "Remover da biblioteca". Mostra o que vai ser apagado antes de fazer.</description>
+		<disclaimer lang="en_GB">Files are permanently deleted. Use at your own risk.</disclaimer>
+		<disclaimer lang="pt_PT">Os ficheiros são apagados definitivamente. Use por sua conta e risco.</disclaimer>
+		<disclaimer lang="pt_BR">Os arquivos são apagados definitivamente. Use por sua conta e risco.</disclaimer>
 		<platform>all</platform>
-		<license>GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007</license>
+		<license>GPL-3.0-only</license>
 		<source>https://github.com/5-star/context.clean_remove</source>
+		<news>7.6.0
+- Safety: only the video's own files are deleted ("Movie 2" files stay when removing "Movie")
+- Safety: the library entry is only removed after the video was really deleted
+- Safety: video source folders are never deleted; whole folders only when no other video lives there
+- Removing a folder or TV show always asks; the confirmation lists what will be deleted
+- Works on network shares (smb://, nfs://), multi-part movies and BluRay/DVD folders
+- Thumbnails cleared through Kodi's API; library items inside a deleted folder are removed too
+- Setting to keep subtitles/artwork; Portuguese translations
+		</news>
 		<assets>
 			<icon>icon.png</icon>
+			<fanart>fanart.jpg</fanart>
 		</assets>
 	</extension>
 </addon>
