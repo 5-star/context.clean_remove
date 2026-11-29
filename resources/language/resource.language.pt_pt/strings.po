@@ -1,0 +1,108 @@
+# Kodi Media Center language file
+# Addon Name: Clean Remove
+# Addon id: context.clean_remove
+# Addon Provider: Luis Rodrigues
+msgid ""
+msgstr ""
+"Project-Id-Version: context.clean_remove\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: pt_PT\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30001"
+msgid "Clean Remove"
+msgstr "Remoção limpa"
+
+msgctxt "#30002"
+msgid "Movie deleted"
+msgstr "Filme apagado"
+
+msgctxt "#30003"
+msgid "Episode deleted"
+msgstr "Episódio apagado"
+
+msgctxt "#30004"
+msgid "Music video deleted"
+msgstr "Vídeo musical apagado"
+
+msgctxt "#30005"
+msgid "File deleted"
+msgstr "Ficheiro apagado"
+
+msgctxt "#30006"
+msgid "Clean Remove - this cannot be undone!"
+msgstr "Remoção limpa - não pode ser desfeito!"
+
+msgctxt "#30007"
+msgid "Remove empty folder"
+msgstr "Remover pasta vazia"
+
+msgctxt "#30008"
+msgid "Confirm before removing"
+msgstr "Confirmar antes de remover"
+
+msgctxt "#30009"
+msgid "TV show deleted"
+msgstr "Série apagada"
+
+msgctxt "#30010"
+msgid "Folder deleted"
+msgstr "Pasta apagada"
+
+msgctxt "#30011"
+msgid "File not found or not in the video library"
+msgstr "Ficheiro não encontrado ou fora da biblioteca de vídeo"
+
+msgctxt "#30013"
+msgid "This item is not a file or folder that can be deleted (stream, addon, archive or season)"
+msgstr "Este item não é um ficheiro ou pasta que possa ser apagado (stream, addon, arquivo comprimido ou temporada)"
+
+msgctxt "#30014"
+msgid "Disc folder (BluRay/DVD) shared with other videos: delete it manually"
+msgstr "Pasta de disco (BluRay/DVD) partilhada com outros vídeos: apague-a manualmente"
+
+msgctxt "#30015"
+msgid "The folder has other videos or is a source, so only this video's files are deleted."
+msgstr "A pasta tem outros vídeos ou é uma fonte, por isso só os ficheiros deste vídeo são apagados."
+
+msgctxt "#30016"
+msgid "Whole folder:"
+msgstr "Pasta inteira:"
+
+msgctxt "#30017"
+msgid "and %d more"
+msgstr "e mais %d"
+
+msgctxt "#30018"
+msgid "Could not delete, nothing was changed:"
+msgstr "Não foi possível apagar, nada foi alterado:"
+
+msgctxt "#30019"
+msgid "Removed, but %d extra files could not be deleted"
+msgstr "Removido, mas não foi possível apagar %d ficheiros extra"
+
+msgctxt "#30020"
+msgid "After deleting, the folder (and a Subs folder) is removed if nothing else is left in it. A video source folder is never removed."
+msgstr "Depois de apagar, a pasta (e uma pasta Subs) é removida se não ficar mais nada nela. Uma pasta de fonte de vídeo nunca é removida."
+
+msgctxt "#30021"
+msgid "Applies to single videos. Removing a whole folder or TV show always asks for confirmation."
+msgstr "Aplica-se a vídeos individuais. Remover uma pasta inteira ou uma série pede sempre confirmação."
+
+msgctxt "#30022"
+msgid "Also delete subtitles, artwork, NFO and trailers"
+msgstr "Apagar também legendas, imagens, NFO e trailers"
+
+msgctxt "#30023"
+msgid "Files with the same name as the video (Movie.srt, Movie.en.forced.srt, Movie-poster.jpg, Movie.nfo, Movie-trailer.mkv, ...) and subtitles in Subs folders. Files of other videos are never touched."
+msgstr "Ficheiros com o mesmo nome do vídeo (Filme.srt, Filme.pt.forced.srt, Filme-poster.jpg, Filme.nfo, Filme-trailer.mkv, ...) e legendas em pastas Subs. Ficheiros de outros vídeos nunca são tocados."
+
+msgctxt "#30024"
+msgid "This folder is a video source (or contains one) and cannot be removed"
+msgstr "Esta pasta é uma fonte de vídeo (ou contém uma) e não pode ser removida"
+
+msgctxt "#30025"
+msgid "%d library items inside will also be removed from the library"
+msgstr "%d itens da biblioteca dentro dela também serão removidos da biblioteca"

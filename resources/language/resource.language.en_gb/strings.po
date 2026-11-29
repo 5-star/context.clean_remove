@@ -1,28 +1,38 @@
+# Kodi Media Center language file
+# Addon Name: Clean Remove
+# Addon id: context.clean_remove
+# Addon Provider: Luis Rodrigues
 msgid ""
 msgstr ""
+"Project-Id-Version: context.clean_remove\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgctxt "#30001"
 msgid "Clean Remove"
 msgstr ""
 
 msgctxt "#30002"
-msgid "Movie Deleted"
+msgid "Movie deleted"
 msgstr ""
 
 msgctxt "#30003"
-msgid "Episode Deleted"
+msgid "Episode deleted"
 msgstr ""
 
 msgctxt "#30004"
-msgid "Music Video Deleted"
+msgid "Music video deleted"
 msgstr ""
 
 msgctxt "#30005"
-msgid "File Deleted"
+msgid "File deleted"
 msgstr ""
 
 msgctxt "#30006"
-msgid "Clean Remove (it can not be undone!)"
+msgid "Clean Remove - this cannot be undone!"
 msgstr ""
 
 msgctxt "#30007"
@@ -34,9 +44,65 @@ msgid "Confirm before removing"
 msgstr ""
 
 msgctxt "#30009"
-msgid "TV Show Deleted"
+msgid "TV show deleted"
 msgstr ""
 
 msgctxt "#30010"
-msgid "Folder Deleted"
+msgid "Folder deleted"
+msgstr ""
+
+msgctxt "#30011"
+msgid "File not found or not in the video library"
+msgstr ""
+
+msgctxt "#30013"
+msgid "This item is not a file or folder that can be deleted (stream, addon, archive or season)"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Disc folder (BluRay/DVD) shared with other videos: delete it manually"
+msgstr ""
+
+msgctxt "#30015"
+msgid "The folder has other videos or is a source, so only this video's files are deleted."
+msgstr ""
+
+msgctxt "#30016"
+msgid "Whole folder:"
+msgstr ""
+
+msgctxt "#30017"
+msgid "and %d more"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Could not delete, nothing was changed:"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Removed, but %d extra files could not be deleted"
+msgstr ""
+
+msgctxt "#30020"
+msgid "After deleting, the folder (and a Subs folder) is removed if nothing else is left in it. A video source folder is never removed."
+msgstr ""
+
+msgctxt "#30021"
+msgid "Applies to single videos. Removing a whole folder or TV show always asks for confirmation."
+msgstr ""
+
+msgctxt "#30022"
+msgid "Also delete subtitles, artwork, NFO and trailers"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Files with the same name as the video (Movie.srt, Movie.en.forced.srt, Movie-poster.jpg, Movie.nfo, Movie-trailer.mkv, ...) and subtitles in Subs folders. Files of other videos are never touched."
+msgstr ""
+
+msgctxt "#30024"
+msgid "This folder is a video source (or contains one) and cannot be removed"
+msgstr ""
+
+msgctxt "#30025"
+msgid "%d library items inside will also be removed from the library"
 msgstr ""
