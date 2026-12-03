@@ -41,7 +41,8 @@ Safety
   video's own files are ticked, whatever the setting says.
 - A BluRay/DVD folder is only offered when it is not shared with other videos.
 - Empty folders left behind are removed (never a source folder).
-- Not offered for streams, addon items (e.g. PlexKodiconnect), archives and seasons.
+- PlexKodiConnect in addon-paths mode: the Plex file path (`D:\Filmes\...`) is turned into the network share of the Plex PC (`smb://<server>/Filmes/...`, the first folder is the share, or the drive letter is) and the usual check list is shown. After deleting, the item is removed from the library and from Plex. If that share cannot be opened from Kodi, Plex deletes the item itself after a confirmation (needs "Allow media deletion" on the server).
+- Not offered for streams, other addon items, archives and seasons.
 - Works on local disks and network shares (`smb://`, `nfs://`) and multi-part movies (`stack://`).
 
 Installation

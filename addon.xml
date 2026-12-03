@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="context.clean_remove" name="Clean Remove" version="7.7.0" provider-name="Luis Rodrigues">
+<addon id="context.clean_remove" name="Clean Remove" version="7.8.0" provider-name="Luis Rodrigues">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 	</requires>
@@ -26,7 +26,10 @@
 		<platform>all</platform>
 		<license>GPL-3.0-only</license>
 		<source>https://github.com/5-star/context.clean_remove</source>
-		<news>7.7.0
+		<news>7.8.0
+- PlexKodiConnect (addon paths): the Plex file (D:\Filmes\...) is mapped to the network share of the Plex PC (smb://server/Filmes/...) and the usual check list is shown; afterwards the item is removed from Plex too. If the share cannot be reached, Plex deletes the item after a confirmation
+
+7.7.0
 - Movies, episodes and music videos: Clean Remove now shows every file of the video's folder with check boxes, and OK deletes the ticked ones, removes the folders left empty and takes the item out of the library
 - One setting chooses what is ticked beforehand: only the video, the video and its related files (subtitles, artwork, NFO, trailers), or everything in the folder
 - Other videos in the same folder are never ticked beforehand; a source folder only ticks the video's own files

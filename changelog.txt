@@ -1,3 +1,4 @@
+[B]7.8.0[/B] - PlexKodiConnect support (addon paths): Plex file mapped to the Plex PC's network share for the usual check list, item removed from Plex too; Plex deletes it by itself when the share is not reachable.
 [B]7.7.0[/B] - Check list of every file in the folder with a setting for what is ticked (video / video and related / everything); other videos never ticked; empty folders removed.
 [B]7.6.0[/B] - Safety review: only the video's own files, library kept when deletion fails, sources protected, confirmation lists what is deleted, network shares, stacks and discs, Portuguese.
 [B]7.5.1[/B] - Fix: file and folder deletion.
