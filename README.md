@@ -10,39 +10,39 @@ Requires **Kodi 20 (Nexus) or newer**.
 
 How it works
 ------------
-Open the context menu on an item and choose **Clean Remove**. The confirmation lists exactly what is
-going to be deleted.
+Open the context menu on an item and choose **Clean Remove**.
 
-| Item | What is deleted |
-|------|-----------------|
-| Movie / episode / music video / file | the video and the files with the same name (see below) |
-| Video in a folder with the same name (`Amelie (2001)/Amelie (2001).mkv`) | the whole folder (`.actors`, extrafanart, ...) |
-| TV show | the whole show folder, and the show leaves the library |
-| Folder (file browser) | the whole folder; library items inside it leave the library |
-| Favourite | the file it points to (then remove the empty favourite with Kodi's own "Remove") |
+**Movie, episode, music video or file:** a list shows every file in the video's folder (and in its
+subfolders, two levels) with a check box. What is ticked beforehand depends on the setting. Untick
+what you want to keep, press **OK**, and the add-on deletes the ticked files, removes the folders that
+are left empty and removes the item from the Kodi library.
 
-Files with the same name as the video (*Also delete subtitles, artwork, NFO and trailers*):
-subtitles (`.srt .sub .idx .ass .ssa .smi .sup .vtt`, also `Movie.en.srt`, `Movie.pt.forced.srt` and inside
-`Subs` folders), `Movie.nfo`, artwork (`Movie-poster.jpg`, `Movie-fanart.jpg`, `Movie-clearlogo.png`, `Movie.tbn`, ...)
-and trailers (`Movie-trailer.mkv`).
+**TV show or folder (file browser):** the whole folder is deleted after a confirmation; the show, or the
+library items inside the folder, leave the library.
+
+**Favourite:** the file it points to (then remove the empty favourite with Kodi's own "Remove").
+
+Setting *Files ticked beforehand*:
+
+| Value | Ticked |
+|-------|--------|
+| Only the video | the video file(s) (all parts of a multi-part movie) |
+| Video and related files (default) | the video, its subtitles (`Movie.srt`, `Movie.en.srt`, `Subs/` folders), NFO, artwork (`Movie-poster.jpg`, `.tbn`, ...), trailers (`Movie-trailer.mkv`); when the folder holds only this video, also `poster.jpg`, `fanart.jpg`, `folder.jpg`, `movie.nfo`... |
+| Everything in the folder | every file listed, except other videos |
 
 Safety
 ------
-- Only the video's own files: removing `Movie.mkv` keeps `Movie 2.mkv` and `Movie 2.srt`.
-- The library entry is only removed after the video was really deleted. If it cannot be deleted
-  (for example a read-only network share) nothing is changed.
-- A video source folder, or a folder containing one, is never deleted.
-- A folder named like the video is only deleted when no other library item or unrelated video lives in it;
-  otherwise only the video's files are deleted and the confirmation says so.
-- *Confirm before removing* can be turned off for single videos; deleting a whole folder or TV show always asks.
-- Not offered for streams, addon items (e.g. PlexKodiConnect), archives and seasons.
-- Works on local disks and network shares (`smb://`, `nfs://`), multi-part movies (`stack://`) and BluRay/DVD folders.
-
-Settings
---------
-- *Confirm before removing* (single videos)
-- *Also delete subtitles, artwork, NFO and trailers*
-- *Remove empty folder* – the folder left empty after deleting (never a source folder)
+- The item leaves the library only after its own video was really deleted. If it cannot be deleted
+  (for example a read-only network share) nothing else is changed, and if you untick the video the
+  item stays in the library.
+- Other videos in the same folder (`Movie 2.mkv`, other episodes) are listed in grey and are never
+  ticked beforehand. If you tick one that is in the library, it leaves the library too.
+- A video source folder is never deleted, and in a folder that is (or contains) a source only the
+  video's own files are ticked, whatever the setting says.
+- A BluRay/DVD folder is only offered when it is not shared with other videos.
+- Empty folders left behind are removed (never a source folder).
+- Not offered for streams, addon items (e.g. PlexKodiconnect), archives and seasons.
+- Works on local disks and network shares (`smb://`, `nfs://`) and multi-part movies (`stack://`).
 
 Installation
 ------------
@@ -73,6 +73,8 @@ Luis Rodrigues, Remigijus Gaigalas (TV shows, favourites, thumbnails, Lithuanian
 
 Release history
 ---------------
+  * 7.7.0 Check list of every file in the folder; one setting for what is ticked beforehand (video / video and
+    related / everything); other videos never ticked; empty folders removed.
   * 7.6.0 Safety review: only the video's own files, library kept when deletion fails, sources protected,
     confirmation lists what is deleted, network shares, stacks and discs, Portuguese translations.
   * 7.5.2 Chinese translation.

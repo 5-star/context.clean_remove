@@ -25,14 +25,6 @@ msgctxt "#30006"
 msgid "Clean Remove (it can not be undone!)"
 msgstr "彻底移除（操作无法撤销！）"
 
-msgctxt "#30007"
-msgid "Remove empty folder"
-msgstr "删除空文件夹"
-
-msgctxt "#30008"
-msgid "Confirm before removing"
-msgstr "删除前弹出确认提示"
-
 msgctxt "#30009"
 msgid "TV Show Deleted"
 msgstr "电视剧已删除"
@@ -40,3 +32,31 @@ msgstr "电视剧已删除"
 msgctxt "#30010"
 msgid "Folder Deleted"
 msgstr "文件夹已删除"
+
+msgctxt "#30026"
+msgid "Files ticked beforehand"
+msgstr "Files ticked beforehand"
+
+msgctxt "#30027"
+msgid "Only the video"
+msgstr "Only the video"
+
+msgctxt "#30028"
+msgid "Video and related files"
+msgstr "Video and related files"
+
+msgctxt "#30029"
+msgid "Everything in the folder"
+msgstr "Everything in the folder"
+
+msgctxt "#30030"
+msgid "[other video]"
+msgstr "[other video]"
+
+msgctxt "#30031"
+msgid "The video was not deleted, so it stays in the library"
+msgstr "The video was not deleted, so it stays in the library"
+
+msgctxt "#30032"
+msgid "Clean Remove lists every file of the video's folder with check boxes; this decides which ones are ticked beforehand. Related files are the subtitles, artwork, NFO and trailers of the video. Other videos are never ticked beforehand, and in a video source folder only the video's own files are."
+msgstr "Clean Remove lists every file of the video's folder with check boxes; this decides which ones are ticked beforehand. Related files are the subtitles, artwork, NFO and trailers of the video. Other videos are never ticked beforehand, and in a video source folder only the video's own files are."
