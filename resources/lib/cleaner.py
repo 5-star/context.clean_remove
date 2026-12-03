@@ -1,17 +1,24 @@
 # -*- coding: utf-8 -*-
 """Clean Remove: deletes a movie, episode, music video, TV show, video file or
-folder together with its subtitles, artwork, NFO and trailers, removes it from
-the library and clears its cached thumbnails.
+folder together with the files you choose, removes it from the library and
+clears the cached thumbnails.
+
+Choosing what goes
+- Movie / episode / music video / file: a list of every file in its folder (and the
+  first levels of its subfolders) is shown with check boxes. What is ticked
+  beforehand follows the setting: only the video, the video and its related files
+  (subtitles, artwork, NFO, trailers), or everything in the folder. OK deletes the
+  ticked files, removes the folders that are left empty and removes the item from
+  the library.
+- TV show / folder: the whole folder after a confirmation.
 
 Safety rules
 - Library items: the path always comes from the video library (by DBID).
-- Only the video's own files are deleted ("Movie 2.srt" stays when removing "Movie.mkv").
-- Nothing is removed from the library unless the video itself was deleted.
-- A video source folder (or a folder that contains one) is never deleted.
-- A whole folder is only deleted for a single video when no other library item
-  or unrelated video lives in it.
-- Deleting a whole folder or TV show always asks for confirmation; the
-  "confirm" setting only applies to single videos.
+- The item leaves the library only when its own video was really deleted.
+- A video source folder is never deleted, and a folder that contains a source (or
+  is one) only ticks the video's own files, whatever the setting says.
+- Other videos that are not the item's own ("Movie 2.mkv") are listed but never
+  ticked beforehand; if you tick them and they are in the library they leave it too.
 """
 import json
 import re
@@ -235,19 +242,120 @@ def extras_for(folder, files, video_name, own_videos):
     return result
 
 
-def own_folder_allowed(folder, kind_key, dbid, video_names, files):
-    """True when the folder can be deleted as a whole for this single video."""
+ART_NAME = re.compile(r'^(poster|fanart|folder|banner|clearlogo|clearart|landscape|logo|disc|discart|thumb|keyart|'
+                      r'cover|backdrop|movie|tvshow)\.(jpe?g|png|webp|tbn|nfo)$', re.I)
+SUB_FOLDERS = ('subs', 'subtitles', 'subtitle')
+LIST_DEPTH = 2     # subfolder levels shown under the video's folder
+LIST_LIMIT = 400   # entries shown at most
+
+
+class ItemPlan(object):
+    """A movie / episode / music video / file: the files to choose from."""
+
+    def __init__(self, label):
+        self.label = label
+        self.folder = ''
+        self.parts = []          # the item's own video file(s)
+        self.library = None      # (remove method, id key, id) of the item itself
+        self.done_string = 30005
+        self.candidates = []     # [(full path, name shown)]
+        self.checked = set()     # normalised paths ticked beforehand
+        self.others = {}         # normalised path -> (remove method, id key, id) of the other library videos
+        self.foreign = set()     # normalised paths of videos that are not the item's own nor related to it
+
+
+def key_of(path):
+    return norm(path)
+
+
+def list_candidates(folder):
+    """[(full path, shown name)] of the files in folder and in its subfolders (a few levels)."""
+    found = []
+
+    def walk(path, shown, level):
+        dirs, files = listdir(path)
+        for name in sorted(files, key=str.lower):
+            found.append((path + name, shown + name))
+        if level < LIST_DEPTH:
+            for sub in sorted(dirs, key=str.lower):
+                if len(found) >= LIST_LIMIT:
+                    return
+                walk(path + sub + sep_of(path), shown + sub + '/', level + 1)
+
+    walk(with_sep(folder), '', 0)
+    return found[:LIST_LIMIT]
+
+
+def library_files_in(folder):
+    """{normalised file path: (remove method, id key, id)} of the library videos stored inside folder."""
+    found = {}
+    for method, key, id_key, remove in LISTS:
+        result = jsonrpc(method, {'properties': ['file'],
+                                  'filter': {'field': 'path', 'operator': 'startswith', 'value': with_sep(folder)}})
+        for item in (result or {}).get(key, []):
+            for part in stack_parts(item.get('file', '')):
+                if inside(part, folder):
+                    found[key_of(part)] = (remove, id_key, item[id_key])
+    return found
+
+
+def related_files(folder, candidates, names):
+    """Normalised paths of the files that belong to the video(s) called names, found in candidates."""
+    tops = [name for path, name in candidates if '/' not in name]
+    related = set()
+    for name in names:
+        related.update(key_of(p) for p in extras_for(with_sep(folder), tops, name, names))
+        for sub in SUB_FOLDERS:
+            sub_path = with_sep(folder) + sub + sep_of(folder)
+            sub_files = [n.split('/', 1)[1] for _, n in candidates if n.lower().startswith(sub + '/') and
+                         n.count('/') == 1]
+            related.update(key_of(p) for p in extras_for(sub_path, sub_files, name, []))
+    return related
+
+
+def build_item_plan(addon, kind, media_type, dbid, label, path):
+    plan = ItemPlan(label)
+    key = None
+    if kind == 'library':
+        _, key, _, remove, done = LIBRARY[media_type]
+        plan.library = (remove, key, dbid)
+        plan.done_string = done
+    parts = stack_parts(path)
+    if not all(deletable(p) for p in parts):
+        raise Refused(30013)
+    folder, first = split_path(parts[0])
+    names = [split_path(p)[1] for p in parts]
+    disc = DISC_FILES.get(first.lower())
+    if disc and dir_name(folder).lower() == disc:
+        folder = parent_dir(folder)  # Movie/BDMV/index.bdmv -> Movie/
+    else:
+        disc = None
+    if not xbmcvfs.exists(parts[0]):
+        raise Refused(30011)
+
+    plan.folder, plan.parts = folder, parts
+    plan.candidates = list_candidates(folder)
+    own = {key_of(p) for p in parts}
+    plan.others = {k: v for k, v in library_files_in(folder).items()
+                   if k not in own and not (plan.library and v[1:] == plan.library[1:])}
+    related = related_files(folder, plan.candidates, names)
+    videos_elsewhere = [p for p, n in plan.candidates
+                        if is_video(n.rsplit('/', 1)[-1]) and key_of(p) not in own and key_of(p) not in related]
+    plan.foreign = {key_of(p) for p in videos_elsewhere}
+    if not videos_elsewhere:  # the folder is only this video's: its poster, fanart, folder.jpg, movie.nfo... go too
+        related.update(key_of(p) for p, n in plan.candidates if '/' not in n and ART_NAME.match(n))
+
+    mode = setting_int(addon, 'select_mode', 1)
     if protected_folder(folder):
-        return False
-    if any(not (id_key == kind_key and item_id == dbid) for _, id_key, item_id in library_items_in(folder)):
-        return False
-    bases = [v.rsplit('.', 1)[0].lower() for v in video_names]
-    for name in files:
-        lower = name.lower()
-        if is_video(name) and name not in video_names and not any(lower.startswith(b) for b in bases) \
-                and 'sample' not in lower and 'trailer' not in lower:
-            return False  # another, unrelated video lives here
-    return True
+        mode = min(mode, 1)  # a source folder is never emptied by a setting
+        disc = None if mode < 2 else disc
+    everything = {key_of(p) for p, _ in plan.candidates if key_of(p) not in plan.foreign}
+    if disc and (plan.others or plan.foreign or protected_folder(folder)):
+        raise Refused(30014)  # a disc structure is removed as a whole, and it is shared
+    if disc:
+        mode = 2
+    plan.checked = own if mode == 0 else (own | related) if mode == 1 else everything
+    return plan
 
 
 def plan_folder(label, folder, library):
@@ -277,52 +385,7 @@ def make_plan(addon):
     if kind == 'folder':
         return plan_folder(label, path, [])
 
-    plan = Plan(label)
-    key = None
-    if kind == 'library':
-        _, key, _, remove, done = LIBRARY[media_type]
-        plan.library = [(remove, key, dbid)]
-        plan.done_string = done
-
-    parts = stack_parts(path)
-    if not all(deletable(p) for p in parts):
-        raise Refused(30013)
-    folder, first = split_path(parts[0])
-    names = [split_path(p)[1] for p in parts]
-
-    disc = DISC_FILES.get(first.lower())
-    if disc and dir_name(folder).lower() == disc:
-        folder = parent_dir(folder)  # Movie/BDMV/index.bdmv -> Movie/
-
-    dirs, files = listdir(folder)
-    # Folder named like the video ("Movie (2001)/Movie (2001).mkv"): remove the folder
-    own_folder = dir_name(folder).lower() == first.rsplit('.', 1)[0].lower()
-    if own_folder or disc:
-        if own_folder_allowed(folder, key, dbid, names, files):
-            plan.folder = folder
-            plan.videos = parts
-            plan.always_confirm = True
-            return plan
-        if disc:
-            raise Refused(30014)  # a disc structure is only removed as a whole folder
-        plan.note = 30015         # fell back to file mode
-
-    plan.videos = parts
-    if setting_bool(addon, 'remove_extras', True):
-        for name in names:
-            plan.extras += [e for e in extras_for(folder, files, name, names) if e not in plan.extras]
-        for sub in dirs:  # subtitles in "Subs" / "Subtitles" folders
-            if sub.lower() in ('subs', 'subtitles'):
-                sub_path = folder + sub + sep_of(folder)
-                _, sub_files = listdir(sub_path)
-                for name in names:
-                    plan.extras += extras_for(sub_path, sub_files, name, [])
-                plan.empty_dirs.append(sub_path)
-    if setting_bool(addon, 'remove_empty_folder', True):
-        plan.empty_dirs.append(folder)
-    roots = sources()  # never remove a video source folder, even if it becomes empty
-    plan.empty_dirs = [d for d in plan.empty_dirs if not any(same_dir(d, r) for r in roots)]
-    return plan
+    return build_item_plan(addon, kind, media_type, dbid, label, path)
 
 
 # --------------------------------------------------------------------------
@@ -365,32 +428,94 @@ def confirm(plan, lang):
     return xbmcgui.Dialog().yesno(lang(30006), '[CR]'.join(lines))
 
 
-def execute(plan):
-    """Returns a list of paths that could not be deleted (empty = success)."""
-    failed = []
-    if plan.folder:
-        if plan.folder.rstrip('/\\') == xbmc.getInfoLabel('Container.FolderPath').rstrip('/\\'):
-            xbmc.executebuiltin('Action(Back)')  # leave the folder before deleting it
-        if not xbmcvfs.rmdir(plan.folder, True) and xbmcvfs.exists(plan.folder):
-            return [plan.folder]
-        cleared = [plan.folder]
-    else:
-        for video in plan.videos:
-            if xbmcvfs.exists(video) and not xbmcvfs.delete(video):
-                return [video]  # stop: keep the library entry and the extras
-        for extra in plan.extras:
-            if xbmcvfs.exists(extra) and not xbmcvfs.delete(extra):
-                failed.append(extra)
-        for folder in plan.empty_dirs:
-            dirs, files = listdir(folder)
-            if not dirs and not files:
-                xbmcvfs.rmdir(folder)
-        cleared = plan.videos + plan.extras
+def setting_int(addon, key, default=0):
+    try:
+        return addon.getSettingInt(key)
+    except Exception:
+        try:
+            return int(addon.getSetting(key))
+        except ValueError:
+            return default
+
+
+def choose(plan, lang):
+    """The check list: what to delete. Returns the chosen full paths, or None when cancelled."""
+    own = {key_of(p) for p in plan.parts}
+    labels, preselect = [], []
+    for index, (path, shown) in enumerate(plan.candidates):
+        k = key_of(path)
+        if k in own:
+            shown = '[B]%s[/B]' % shown
+        elif k in plan.foreign:
+            shown = '[COLOR gray]%s  %s[/COLOR]' % (shown, lang(30030))
+        labels.append(shown)
+        if k in plan.checked:
+            preselect.append(index)
+    chosen = xbmcgui.Dialog().multiselect('%s - %s' % (lang(30006), plan.label), labels, preselect=preselect)
+    if chosen is None:
+        return None
+    return [plan.candidates[i][0] for i in chosen]
+
+
+def clean_dirs(plan, removed, roots):
+    """Remove, from the deepest up, the folders the deleted files leave empty (never a video source)."""
+    base = norm(plan.folder)
+    dirs = set()
+    for path in removed:
+        folder = split_path(path)[0].rstrip('/\\')
+        while norm(folder) == base or norm(folder).startswith(base + '/'):
+            dirs.add(folder)
+            if norm(folder) == base:
+                break
+            folder = parent_dir(folder).rstrip('/\\')
+    gone = False
+    for folder in sorted(dirs, key=len, reverse=True):
+        if any(same_dir(folder, r) for r in roots):
+            continue
+        sub_dirs, files = listdir(with_sep(folder))
+        if not sub_dirs and not files and xbmcvfs.rmdir(with_sep(folder)):
+            gone = gone or norm(folder) == base
+    return gone
+
+
+def execute_item(plan, chosen):
+    """Delete the chosen files. Returns (failed paths, the item's own video could not be deleted)."""
+    own = {key_of(p) for p in plan.parts}
+    order = sorted(chosen, key=lambda p: (0 if key_of(p) in own else 1 if is_video(split_path(p)[1]) else 2))
+    removed, failed = [], []
+    for path in order:
+        if xbmcvfs.exists(path) and not xbmcvfs.delete(path):
+            if key_of(path) in own:
+                return [path], True  # stop: keep the library entry and the other files
+            failed.append(path)
+        else:
+            removed.append(path)
+    gone = {key_of(p) for p in removed}
+    # the item leaves the library only when its own video is really gone
+    if plan.library and all(key_of(p) in gone or not xbmcvfs.exists(p) for p in plan.parts):
+        jsonrpc(plan.library[0], {plan.library[1]: plan.library[2]})
+    for k, (method, id_key, item_id) in plan.others.items():
+        if k in gone:
+            jsonrpc(method, {id_key: item_id})
+    roots = sources()
+    if clean_dirs(plan, removed, roots) and plan.folder.rstrip('/\\') == xbmc.getInfoLabel('Container.FolderPath').rstrip('/\\'):
+        xbmc.executebuiltin('Action(Back)')
+    clear_thumbnails(removed)
+    log('Removed %s (%d files)' % (plan.label, len(removed)))
+    return failed, False
+
+
+def execute_folder(plan):
+    """A whole folder (TV show / folder): returns the paths that could not be deleted (empty = success)."""
+    if plan.folder.rstrip('/\\') == xbmc.getInfoLabel('Container.FolderPath').rstrip('/\\'):
+        xbmc.executebuiltin('Action(Back)')  # leave the folder before deleting it
+    if not xbmcvfs.rmdir(plan.folder, True) and xbmcvfs.exists(plan.folder):
+        return [plan.folder]
     for method, key, dbid in plan.library:
         jsonrpc(method, {key: dbid})
-    clear_thumbnails(cleared)
-    log('Removed %s (%s)' % (plan.label, plan.folder or ', '.join(plan.videos + plan.extras)))
-    return failed
+    clear_thumbnails([plan.folder])
+    log('Removed %s (%s)' % (plan.label, plan.folder))
+    return []
 
 
 def run():
@@ -402,14 +527,28 @@ def run():
     except Refused as reason:
         xbmcgui.Dialog().notification(name, lang(reason.args[0]), xbmcgui.NOTIFICATION_WARNING, 4000)
         return
-    if (plan.always_confirm or setting_bool(addon, 'confirm', True)) and not confirm(plan, lang):
+    if isinstance(plan, ItemPlan):
+        chosen = choose(plan, lang)
+        if not chosen:
+            return
+        failed, blocked = execute_item(plan, chosen)
+        if blocked:
+            xbmcgui.Dialog().ok(name, '%s[CR]%s' % (lang(30018), failed[0]))
+            return
+        kept = plan.library and not any(key_of(p) in {key_of(c) for c in chosen} for p in plan.parts)
+        if failed:
+            xbmcgui.Dialog().notification(name, lang(30019) % len(failed), xbmcgui.NOTIFICATION_WARNING, 5000)
+        elif kept:
+            xbmcgui.Dialog().notification(plan.label, lang(30031), xbmcgui.NOTIFICATION_WARNING, 4000)
+        else:
+            xbmcgui.Dialog().notification(plan.label, lang(plan.done_string), addon.getAddonInfo('icon'), 3000)
+        xbmc.executebuiltin('Container.Refresh')
         return
-    failed = execute(plan)
-    if failed and (failed[0] in plan.videos or failed[0] == plan.folder):
+    if not confirm(plan, lang):  # a whole folder or TV show always asks
+        return
+    failed = execute_folder(plan)
+    if failed and failed[0] == plan.folder:
         xbmcgui.Dialog().ok(name, '%s[CR]%s' % (lang(30018), failed[0]))
         return
-    if failed:
-        xbmcgui.Dialog().notification(name, lang(30019) % len(failed), xbmcgui.NOTIFICATION_WARNING, 5000)
-    else:
-        xbmcgui.Dialog().notification(plan.label, lang(plan.done_string), addon.getAddonInfo('icon'), 3000)
+    xbmcgui.Dialog().notification(plan.label, lang(plan.done_string), addon.getAddonInfo('icon'), 3000)
     xbmc.executebuiltin('Container.Refresh')

@@ -35,14 +35,6 @@ msgctxt "#30006"
 msgid "Clean Remove - this cannot be undone!"
 msgstr "Remoção limpa - não pode ser desfeito!"
 
-msgctxt "#30007"
-msgid "Remove empty folder"
-msgstr "Remover pasta vazia"
-
-msgctxt "#30008"
-msgid "Confirm before removing"
-msgstr "Confirmar antes de remover"
-
 msgctxt "#30009"
 msgid "TV show deleted"
 msgstr "Série apagada"
@@ -63,10 +55,6 @@ msgctxt "#30014"
 msgid "Disc folder (BluRay/DVD) shared with other videos: delete it manually"
 msgstr "Pasta de disco (BluRay/DVD) partilhada com outros vídeos: apague-a manualmente"
 
-msgctxt "#30015"
-msgid "The folder has other videos or is a source, so only this video's files are deleted."
-msgstr "A pasta tem outros vídeos ou é uma fonte, por isso só os ficheiros deste vídeo são apagados."
-
 msgctxt "#30016"
 msgid "Whole folder:"
 msgstr "Pasta inteira:"
@@ -83,22 +71,6 @@ msgctxt "#30019"
 msgid "Removed, but %d extra files could not be deleted"
 msgstr "Removido, mas não foi possível apagar %d ficheiros extra"
 
-msgctxt "#30020"
-msgid "After deleting, the folder (and a Subs folder) is removed if nothing else is left in it. A video source folder is never removed."
-msgstr "Depois de apagar, a pasta (e uma pasta Subs) é removida se não ficar mais nada nela. Uma pasta de fonte de vídeo nunca é removida."
-
-msgctxt "#30021"
-msgid "Applies to single videos. Removing a whole folder or TV show always asks for confirmation."
-msgstr "Aplica-se a vídeos individuais. Remover uma pasta inteira ou uma série pede sempre confirmação."
-
-msgctxt "#30022"
-msgid "Also delete subtitles, artwork, NFO and trailers"
-msgstr "Apagar também legendas, imagens, NFO e trailers"
-
-msgctxt "#30023"
-msgid "Files with the same name as the video (Movie.srt, Movie.en.forced.srt, Movie-poster.jpg, Movie.nfo, Movie-trailer.mkv, ...) and subtitles in Subs folders. Files of other videos are never touched."
-msgstr "Ficheiros com o mesmo nome do vídeo (Filme.srt, Filme.pt.forced.srt, Filme-poster.jpg, Filme.nfo, Filme-trailer.mkv, ...) e legendas em pastas Subs. Ficheiros de outros vídeos nunca são tocados."
-
 msgctxt "#30024"
 msgid "This folder is a video source (or contains one) and cannot be removed"
 msgstr "Esta pasta é uma fonte de vídeo (ou contém uma) e não pode ser removida"
@@ -106,3 +78,31 @@ msgstr "Esta pasta é uma fonte de vídeo (ou contém uma) e não pode ser remov
 msgctxt "#30025"
 msgid "%d library items inside will also be removed from the library"
 msgstr "%d itens da biblioteca dentro dela também serão removidos da biblioteca"
+
+msgctxt "#30026"
+msgid "Files ticked beforehand"
+msgstr "Ficheiros pré-selecionados"
+
+msgctxt "#30027"
+msgid "Only the video"
+msgstr "Só o vídeo"
+
+msgctxt "#30028"
+msgid "Video and related files"
+msgstr "Vídeo e ficheiros relacionados"
+
+msgctxt "#30029"
+msgid "Everything in the folder"
+msgstr "Tudo o que está na pasta"
+
+msgctxt "#30030"
+msgid "[other video]"
+msgstr "[outro vídeo]"
+
+msgctxt "#30031"
+msgid "The video was not deleted, so it stays in the library"
+msgstr "O vídeo não foi apagado, por isso fica na biblioteca"
+
+msgctxt "#30032"
+msgid "Clean Remove lists every file of the video's folder with check boxes; this decides which ones are ticked beforehand. Related files are the subtitles, artwork, NFO and trailers of the video. Other videos are never ticked beforehand, and in a video source folder only the video's own files are."
+msgstr "O Clean Remove mostra todos os ficheiros da pasta do vídeo com caixas de seleção; aqui escolhe quais vêm marcadas. Relacionados são as legendas, imagens, NFO e trailers do vídeo. Outros vídeos nunca vêm marcados, e numa pasta de fonte de vídeo só vêm os ficheiros do próprio vídeo."
