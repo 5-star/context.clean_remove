@@ -13,7 +13,11 @@ Choosing what goes
 - TV show / folder: the whole folder after a confirmation.
 
 Safety rules
-- Library items: the path always comes from the video library (by DBID).
+- Library items: the path always comes from the video library (by DBID). For PlexKodiConnect
+  items (plugin:// paths) the files are on the Plex server's PC: the Plex path (D:\\Filmes\\...) is
+  mapped to the network share Kodi can open (smb://<server>/Filmes/...) and the normal check
+  list is used; the item is then removed from Plex too. Without a reachable share Plex itself
+  deletes the item after a confirmation.
 - The item leaves the library only when its own video was really deleted.
 - A video source folder is never deleted, and a folder that contains a source (or
   is one) only ticks the video's own files, whatever the setting says.
@@ -22,7 +26,8 @@ Safety rules
 """
 import json
 import re
-from urllib.parse import quote, unquote
+import urllib.request
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import xbmc
 import xbmcaddon
@@ -30,6 +35,7 @@ import xbmcgui
 import xbmcvfs
 
 ADDON_ID = 'context.clean_remove'
+PLEX_ADDON = 'plugin.video.plexkodiconnect'   # PlexKodiConnect in "addon paths" mode: plugin://<this>.movies/?plex_id=...
 VIDEO_EXT = ('.mkv', '.mp4', '.m4v', '.avi', '.mov', '.wmv', '.mpg', '.mpeg', '.ts', '.m2ts', '.mts',
              '.vob', '.iso', '.webm', '.flv', '.divx', '.xvid', '.3gp', '.ogm', '.rmvb', '.strm')
 EXTRA_EXT = ('.srt', '.sub', '.idx', '.ass', '.ssa', '.smi', '.sup', '.vtt', '.nfo', '.jpg', '.jpeg',
@@ -141,8 +147,12 @@ def deletable(path):
     return bool(path) and not path.lower().startswith(NOT_DELETABLE)
 
 
+PLEX_ROOTS = []   # the Plex library folders as Kodi sees them (smb://...): protected like the video sources
+
+
 def sources():
-    return [s.get('file', '') for s in (jsonrpc('Files.GetSources', {'media': 'video'}) or {}).get('sources', [])]
+    found = [s.get('file', '') for s in (jsonrpc('Files.GetSources', {'media': 'video'}) or {}).get('sources', [])]
+    return found + PLEX_ROOTS
 
 
 def protected_folder(folder):
@@ -160,6 +170,123 @@ def library_items_in(folder):
             if inside(item.get('file', ''), folder):
                 found.append((remove, id_key, item[id_key]))
     return found
+
+
+# --------------------------------------------------------------------------
+# Plex (PlexKodiconnect with addon paths: the library has no file paths, the Plex server has)
+# --------------------------------------------------------------------------
+def plex_id_of(path):
+    """The Plex rating key of a PlexKodiConnect plugin:// path, or None."""
+    if not path.lower().startswith('plugin://' + PLEX_ADDON):
+        return None
+    ids = parse_qs(urlparse(path).query).get('plex_id')
+    return ids[0] if ids and ids[0].isdigit() else None
+
+
+class PlexServer(object):
+    """The server PlexKodiConnect is connected to (address and token come from its settings)."""
+
+    def __init__(self):
+        try:
+            settings = xbmcaddon.Addon(PLEX_ADDON)
+        except RuntimeError:
+            raise Refused(30033)
+        host, port = settings.getSetting('ipaddress'), settings.getSetting('port') or '32400'
+        self.token = settings.getSetting('accessToken') or settings.getSetting('plexToken')
+        scheme = 'https' if settings.getSetting('https') == 'true' else 'http'
+        # the address PKC reaches Plex at comes first: it works wherever Kodi is (LAN, VPN, Tailscale)
+        self.hosts = [h for h in dict.fromkeys([host, settings.getSetting('plex_servername').strip().lower()]) if h]
+        if not host or not self.token:
+            raise Refused(30033)
+        self.base = '%s://%s:%s' % (scheme, host, port)
+
+    def request(self, path, method='GET'):
+        req = urllib.request.Request(self.base + path, method=method,
+                                     headers={'X-Plex-Token': self.token, 'Accept': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as response:
+                body = response.read()
+        except Exception as error:
+            log('Plex %s %s failed: %s' % (method, path, error), xbmc.LOGWARNING)
+            return None
+        try:
+            return json.loads(body) if body else {}
+        except ValueError:
+            return {}
+
+    def files(self, plex_id):
+        """(files of the item, section id) - every part of every version."""
+        result = self.request('/library/metadata/%s' % plex_id)
+        try:
+            item = result['MediaContainer']['Metadata'][0]
+        except (TypeError, KeyError, IndexError):
+            raise Refused(30033)
+        found = []
+        for media in item.get('Media', []):
+            for part in media.get('Part', []):
+                if part.get('file') and part['file'] not in found:
+                    found.append(part['file'])
+        return found, item.get('librarySectionID')
+
+    def roots(self):
+        result = self.request('/library/sections') or {}
+        return [loc['path'] for d in result.get('MediaContainer', {}).get('Directory', [])
+                for loc in d.get('Location', []) if loc.get('path')]
+
+    def share_path(self, plex_path, min_parts=2):
+        """A path of the Plex PC as Kodi can open it, or None. D:\\Filmes\\X\\a.mkv -> smb://<server>/Filmes/X/a.mkv
+        (the first folder is the share), or smb://<server>/D/Filmes/X/a.mkv (the share is the drive)."""
+        if plex_path.startswith('\\\\'):  # \\\\server\\share\\...
+            url = 'smb://' + plex_path[2:].replace('\\', '/')
+            return url if xbmcvfs.exists(url) else None
+        match = re.match(r'^([A-Za-z]):[\\/]*(.*)$', plex_path)
+        if not match:
+            return None
+        parts = [p for p in re.split(r'[\\/]+', match.group(2)) if p]
+        for host in self.hosts:
+            for candidate in (parts, [match.group(1).upper()] + parts):
+                if len(candidate) >= min_parts:
+                    url = 'smb://%s/%s' % (host, '/'.join(candidate))
+                    if xbmcvfs.exists(url):
+                        return url
+        return None
+
+    def delete(self, plex_id):
+        """Asks Plex to delete the item and its files. True only when the item is really gone afterwards."""
+        if self.request('/library/metadata/%s' % plex_id, 'DELETE') is None:
+            return False
+        return self.request('/library/metadata/%s' % plex_id) is None  # 404: gone
+
+    def forget(self, plex_id, section):
+        """Takes an item whose files are already deleted out of Plex. False when it is still there."""
+        if self.delete(plex_id):
+            return True
+        if section:  # at least let Plex notice the missing files
+            self.request('/library/sections/%s/refresh' % section)
+        return False
+
+
+class PlexPlan(object):
+    """A PlexKodiConnect movie / episode: Plex deletes it, the library entry follows."""
+
+    def __init__(self, label, server, plex_id, files, library, done_string):
+        self.label, self.server, self.plex_id, self.files = label, server, plex_id, files
+        self.library, self.done_string = library, done_string
+        self.folder = ''
+        self.note = None
+
+
+def plex_plan(addon, media_type, dbid, label, plex_id):
+    server = PlexServer()
+    files, section = server.files(plex_id)
+    if not files:
+        raise Refused(30011)
+    shared = [server.share_path(f) for f in files]
+    if all(shared):  # Kodi can reach the files: the normal check list
+        PLEX_ROOTS[:] = [r for r in (server.share_path(root, 1) for root in server.roots()) if r]
+        return build_item_plan(addon, 'library', media_type, dbid, label, shared[0], (server, plex_id, section), shared)
+    _, key, _, remove, done = LIBRARY[media_type]  # not reachable from here: Plex deletes it
+    return PlexPlan(label, server, plex_id, files, (remove, key, dbid), done)
 
 
 # --------------------------------------------------------------------------
@@ -262,6 +389,7 @@ class ItemPlan(object):
         self.checked = set()     # normalised paths ticked beforehand
         self.others = {}         # normalised path -> (remove method, id key, id) of the other library videos
         self.foreign = set()     # normalised paths of videos that are not the item's own nor related to it
+        self.plex = None         # (server, plex id, section id) when the item comes from Plex
 
 
 def key_of(path):
@@ -313,14 +441,15 @@ def related_files(folder, candidates, names):
     return related
 
 
-def build_item_plan(addon, kind, media_type, dbid, label, path):
+def build_item_plan(addon, kind, media_type, dbid, label, path, plex=None, parts=None):
     plan = ItemPlan(label)
+    plan.plex = plex
     key = None
     if kind == 'library':
         _, key, _, remove, done = LIBRARY[media_type]
         plan.library = (remove, key, dbid)
         plan.done_string = done
-    parts = stack_parts(path)
+    parts = parts or stack_parts(path)
     if not all(deletable(p) for p in parts):
         raise Refused(30013)
     folder, first = split_path(parts[0])
@@ -372,6 +501,9 @@ def plan_folder(label, folder, library):
 
 def make_plan(addon):
     kind, media_type, dbid, label, path = target_from_listitem()
+    plex_id = plex_id_of(path) if kind == 'library' and media_type in ('movie', 'episode') else None
+    if plex_id:
+        return plex_plan(addon, media_type, dbid, label, plex_id)
     if not deletable(path):
         raise Refused(30013)
 
@@ -419,6 +551,11 @@ def confirm(plan, lang):
         lines.append('%s [B]%s[/B]' % (lang(30016), plan.folder))
         if len(plan.library) > 1:
             lines.append(lang(30025) % len(plan.library))
+    elif isinstance(plan, PlexPlan):
+        shown = [split_path(p)[1] for p in plan.files]
+        more = len(shown) - 6
+        lines.append(', '.join(shown[:6]) + (' ' + lang(30017) % more if more > 0 else ''))
+        lines.append('[I]%s[/I]' % lang(30035))
     else:
         shown = [split_path(p)[1] for p in plan.videos + plan.extras]
         more = len(shown) - 6
@@ -494,6 +631,9 @@ def execute_item(plan, chosen):
     # the item leaves the library only when its own video is really gone
     if plan.library and all(key_of(p) in gone or not xbmcvfs.exists(p) for p in plan.parts):
         jsonrpc(plan.library[0], {plan.library[1]: plan.library[2]})
+        if plan.plex and not plan.plex[0].forget(plan.plex[1], plan.plex[2]):
+            xbmcgui.Dialog().notification(ADDON_ID, xbmcaddon.Addon(ADDON_ID).getLocalizedString(30036),
+                                          xbmcgui.NOTIFICATION_WARNING, 6000)
     for k, (method, id_key, item_id) in plan.others.items():
         if k in gone:
             jsonrpc(method, {id_key: item_id})
@@ -526,6 +666,17 @@ def run():
         plan = make_plan(addon)
     except Refused as reason:
         xbmcgui.Dialog().notification(name, lang(reason.args[0]), xbmcgui.NOTIFICATION_WARNING, 4000)
+        return
+    if isinstance(plan, PlexPlan):
+        if not confirm(plan, lang):
+            return
+        if not plan.server.delete(plan.plex_id):
+            xbmcgui.Dialog().ok(name, lang(30034))  # nothing is removed from the library: Plex still has it
+            return
+        jsonrpc(plan.library[0], {plan.library[1]: plan.library[2]})
+        log('Removed %s through Plex (%d files)' % (plan.label, len(plan.files)))
+        xbmcgui.Dialog().notification(plan.label, lang(plan.done_string), addon.getAddonInfo('icon'), 3000)
+        xbmc.executebuiltin('Container.Refresh')
         return
     if isinstance(plan, ItemPlan):
         chosen = choose(plan, lang)

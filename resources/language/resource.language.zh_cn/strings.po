@@ -34,8 +34,8 @@ msgid "Folder Deleted"
 msgstr "文件夹已删除"
 
 msgctxt "#30026"
-msgid "Files ticked beforehand"
-msgstr "Files ticked beforehand"
+msgid "Remove by default"
+msgstr "Remove by default"
 
 msgctxt "#30027"
 msgid "Only the video"
