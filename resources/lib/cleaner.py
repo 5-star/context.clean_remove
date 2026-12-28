@@ -313,6 +313,15 @@ def favourite_target():
     return match.group(1) if match else ''
 
 
+def target_from_library(db_type, dbid, label=''):
+    """The same as target_from_listitem, of a library item by its id."""
+    method, key, result_key, _, _ = LIBRARY[db_type]
+    details = (jsonrpc(method, {key: dbid, 'properties': ['file']}) or {}).get(result_key)
+    if not details or not details.get('file'):
+        raise Refused(30011)
+    return 'library', db_type, dbid, details.get('label') or label, details['file']
+
+
 def target_from_listitem():
     """(kind, media type, dbid, label, path). kind: 'library' | 'file' | 'folder'."""
     label = xbmc.getInfoLabel('ListItem.Label')
@@ -333,11 +342,7 @@ def target_from_listitem():
             return 'file', 'file', 0, label, path
 
     if db_type in LIBRARY and dbid > 0:
-        method, key, result_key, _, _ = LIBRARY[db_type]
-        details = (jsonrpc(method, {key: dbid, 'properties': ['file']}) or {}).get(result_key)
-        if not details or not details.get('file'):
-            raise Refused(30011)
-        return 'library', db_type, dbid, details.get('label') or label, details['file']
+        return target_from_library(db_type, dbid, label)
     if db_type == 'season':
         raise Refused(30013)
     if xbmc.getCondVisibility('ListItem.IsFolder'):
@@ -499,8 +504,8 @@ def plan_folder(label, folder, library):
     return plan
 
 
-def make_plan(addon):
-    kind, media_type, dbid, label, path = target_from_listitem()
+def make_plan(addon, item=None):
+    kind, media_type, dbid, label, path = target_from_library(*item) if item else target_from_listitem()
     plex_id = plex_id_of(path) if kind == 'library' and media_type in ('movie', 'episode') else None
     if plex_id:
         return plex_plan(addon, media_type, dbid, label, plex_id)
@@ -658,12 +663,13 @@ def execute_folder(plan):
     return []
 
 
-def run():
+def run(item=None):
+    """item: (media type, dbid) of the library, when it is not the focused one."""
     addon = xbmcaddon.Addon(ADDON_ID)
     lang = addon.getLocalizedString
     name = lang(30001)
     try:
-        plan = make_plan(addon)
+        plan = make_plan(addon, item)
     except Refused as reason:
         xbmcgui.Dialog().notification(name, lang(reason.args[0]), xbmcgui.NOTIFICATION_WARNING, 4000)
         return
